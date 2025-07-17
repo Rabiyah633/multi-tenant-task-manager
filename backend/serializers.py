@@ -5,13 +5,6 @@ from django.contrib.auth.password_validation import validate_password
 
 class TeamSerializer(serializers.ModelSerializer):
 
-  # Read-only fields that will be calculated automatically
-  user_count = serializers.SerializerMethodField()
-  active_users_count = serializers.SerializerMethodField() 
-  #These are computed fields not present in the database but calculated from model methods (get_user_count, get_active_users)
-  #SerializerMethodField means it will look for methods named get_<fieldname> in the class.
-
-
   class Meta:
     Model = Team
     fields = ['id', 'company_name', 'description', 'is_active','created_at', 'updated_at', 'user_count', 'active_users_count']
@@ -24,7 +17,7 @@ class TeamSerializer(serializers.ModelSerializer):
     return obj.get_active_users()
 
 
-    #Field-level Validation
+  #Field-level Validation
   def validate_company_name(self,value):
     if not value or len(value.strip())<2:
       raise serializers.ValidationError("Company name must be at least 2 characters long.")
@@ -38,7 +31,7 @@ class UserSerializer(serializers.ModelSerilaiazer):
 
  class Meta:
     Model = User
-    fields = ['id', 'username', 'email', 'team', 'role', 'joined_team_at', 'is_active', 'last_login', 'date_joined']
+    fields = ['id', 'username', 'email', 'team', 'role', 'joined_team_at', 'is_active', 'last_login', 'date_joined','team_name', 'role_display']
     read_only_fields = ['joined_team_at', 'last_login', 'date_joined']
 
  def validate_email(self, value):
@@ -48,12 +41,15 @@ class UserSerializer(serializers.ModelSerilaiazer):
         return value
 
 class UserCreateSerializer(serializers.ModelSerializer):
-  password = serializers.charField(write_only=True, style={'input_type': 'password'},help_text="User's password (minimum 8 characters)")
-  confirm_password = serializers.CharField(write_only=True, style={'input_type': 'password'},help_text="Confirm password")
+  password = serializers.CharField(write_only=True, style={'input_type': 'password'})
+  confirm_password = serializers.CharField(write_only=True, style={'input_type': 'password'})
 
+  class Meta:
+    model = User
+    fields = ['username', 'email', 'password', 'confirm_password', 'team', 'role', 'first_name', 'last_name']
 
   def validate_password(self, value):
-    validate_password(value)  # uses Django's built-in validators (length, common words, etc.)
+    validate_password(value)  # uses Django's built-in validators (length, common words, etc.) Check if password is strong enough.
     return value
 
 
