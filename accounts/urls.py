@@ -1,16 +1,14 @@
 from django.urls import path, include
 from rest_framework.routers import DefaultRouter
 from rest_framework_simplejwt.views import TokenRefreshView
-from .views.auth_views import (
-    ManagerRegisterView, EmployeeRegistrationView,
-    UserLogin, UserLogoutView, PasswordChangeView
+from .views import (
+    ManagerRegisterView, 
+    EmployeeRegistrationView, 
+    PasswordChangeView, 
+    UserLogin, 
+    UserLogoutView
 )
-from teams.views import TeamViewSet
-from .views.employee_views import EmployeeViewSet
 
-router = DefaultRouter()
-router.register(r'teams', TeamViewSet, basename='team')
-router.register(r'employees', EmployeeViewSet, basename='employee')
 
 urlpatterns = [
     path('register/manager/', ManagerRegisterView.as_view(), name='manager-register'),

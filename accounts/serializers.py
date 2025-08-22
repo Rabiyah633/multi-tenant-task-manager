@@ -87,10 +87,3 @@ class UserLoginSerializer(TokenObtainPairSerializer):
 
 
 
-
-
-class EmployeeReadSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = User
-        fields = ["id", "username", "email", "is_active", "team", "role"]
-        depth = 1   # optional: expands team object instead of just team ID
