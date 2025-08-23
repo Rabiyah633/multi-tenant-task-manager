@@ -1,10 +1,7 @@
 
 from rest_framework import serializers
 from rest_framework.exceptions import ValidationError
-from django.utils import timezone
 from tasks.models import Task
-from accounts.models import Role, User
-from projects.models import Project
 from core.policies import can_create_task_under_project
 from .validators import validate_title, validate_deadline, validate_status
 

@@ -1,10 +1,8 @@
-from rest_framework.permissions import BasePermission, SAFE_METHODS
-from rest_framework.exceptions import PermissionDenied
-from accounts.models import Role, User
-from projects.models import Project
+from rest_framework.permissions import BasePermission
+from accounts.models import User
 from core.policies import (
     is_system_admin, is_app_admin, is_manager, is_employee,
-    can_view_task, can_create_task_under_project, can_delete_task,can_update_task,
+    can_view_task, can_delete_task,can_update_task,
     can_assign_task, can_update_task_status
 )
 

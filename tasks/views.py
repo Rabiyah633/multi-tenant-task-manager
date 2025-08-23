@@ -1,8 +1,6 @@
 from rest_framework import viewsets
 from rest_framework.decorators import action
-from rest_framework.exceptions import PermissionDenied
 from rest_framework.response import Response
-from rest_framework.permissions import IsAuthenticated
 from django_filters.rest_framework import DjangoFilterBackend
 from .serializers import  (TaskStatusUpdateSerializer,TaskAssignmentSerializer,
     EmployeeTaskSerializer, TaskReadSerializer, TaskCustomActionResponseSerializer)
@@ -10,7 +8,7 @@ from .serializers import TaskCreateSerializer, TaskUpdateSerializer, TaskReadSer
 from .filters import TaskFilter
 from core.permissions import TaskPermission
 from core.policies import (
-    task_base_queryset_for, can_create_task_under_project,is_manager, is_employee,)
+    task_base_queryset_for, is_employee,)
 
 
 
