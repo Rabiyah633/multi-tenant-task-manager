@@ -18,11 +18,6 @@ def validate_deadline(value):
     return value
 
 
-def validate_project(value):
-    if not value:
-        raise ValidationError("Project is required.")
-    return value
-
 
 
 def validate_status(self, value):

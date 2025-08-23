@@ -95,32 +95,12 @@ def can_update_task(user: User, task: Task) -> bool:
 
 def can_assign_task(user: User, task: Task, assignee: Optional[User]) -> bool:
 
-    if is_system_admin(user) or is_app_admin(user):
+    if is_system_admin(user):
         return True
-    
-    # 2. Only managers can assign tasks (employees cannot)
     if not is_manager(user):
         return False
-    
-    # 3. Manager-specific checks
-    manager_team = user.team
-    
-    # Check if manager has a team assigned
-    if not manager_team:
-        return False
-    
-    # Check if the task belongs to a project under manager's team
-    if not same_team(user, task.project.team):
-        return False
-    
-    # If unassigning (assignee is None), allow it
-    if assignee is None:
-        return True
-    
-    # Check if assignee is an employee from the same team
-    if not (is_employee(assignee) and same_team(assignee, manager_team)):
-        return False
-    
+    if assignee and not (is_employee(assignee) and same_team(assignee, user.team)):
+        return False 
     return True
 
 

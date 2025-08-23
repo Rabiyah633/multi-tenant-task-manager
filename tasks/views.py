@@ -4,16 +4,18 @@ from rest_framework.exceptions import PermissionDenied
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
 from django_filters.rest_framework import DjangoFilterBackend
-from .serializers import  TaskSerializer , TaskStatusUpdateSerializer,TaskAssignmentSerializer
+from .serializers import  (TaskStatusUpdateSerializer,TaskAssignmentSerializer,
+    EmployeeTaskSerializer, TaskReadSerializer, TaskCustomActionResponseSerializer)
+from .serializers import TaskCreateSerializer, TaskUpdateSerializer, TaskReadSerializer
 from .filters import TaskFilter
-from core.permissions import TaskPermission, ProjectTaskCreationPermission
+from core.permissions import TaskPermission
 from core.policies import (
-    task_base_queryset_for, can_create_task_under_project)
+    task_base_queryset_for, can_create_task_under_project,is_manager, is_employee,)
 
 
 
 class TaskViewSet(viewsets.ModelViewSet):
-    permission_classes = [ProjectTaskCreationPermission, TaskPermission]
+    permission_classes = [TaskPermission]
     filter_backends = [DjangoFilterBackend]
     filterset_class = TaskFilter
 
@@ -23,42 +25,53 @@ class TaskViewSet(viewsets.ModelViewSet):
         )
 
     def get_serializer_class(self):
-        return TaskSerializer
+
+        # Action-based serializer selection
+        if self.action == 'create':
+            return TaskCreateSerializer
+        elif self.action in ['update', 'partial_update']:
+            return TaskUpdateSerializer
+        elif self.action == 'update_status':
+            return TaskStatusUpdateSerializer
+        elif self.action == 'assign_user':
+            return TaskAssignmentSerializer
+        else:
+            # For list/retrieve operations
+            user = self.request.user if hasattr(self.request, 'user') else None
+            
+            if user and is_employee(user):
+                return EmployeeTaskSerializer
+            else:
+                # Admin or manager
+                return TaskReadSerializer
 
     def perform_create(self, serializer):
-        project = serializer.validated_data.get("project")
-        
-        if not can_create_task_under_project(self.request.user, project):
-            raise PermissionDenied("You cannot create tasks for this project.")
         serializer.save(created_by=self.request.user)
     
 
  
- 
+
     # ----custom actions ----
     @action(detail=True, methods=["patch"])
     def assign_user(self, request, pk=None):
         task = self.get_object()
-        serializer = TaskAssignmentSerializer(instance=task, data=request.data,context=self.get_serializer_context(),partial=True)
+        serializer = self.get_serializer(instance=task, data=request.data,partial=True)
         if serializer.is_valid():
-            serializer.save() 
+            serializer.save()
+            response_serializer =  TaskCustomActionResponseSerializer(task,context=self.get_serializer_context())
+            return Response(response_serializer.data, status=200)
         else:
-            return Response(serializer.errors, status=400)
-        return Response(self.get_serializer(task).data, status=200)
+             return Response(serializer.errors, status=400)
 
 
     @action(detail=True, methods=["patch"])
     def update_status(self, request, pk=None):
         task = self.get_object()
-        serializer = TaskStatusUpdateSerializer(
-            instance=task, 
-            data=request.data, 
-            context=self.get_serializer_context(),
-            partial=True
-        )
+        serializer = self.get_serializer(instance=task, data=request.data, partial=True)
         if serializer.is_valid():
             serializer.save()
+            response_serializer =  TaskCustomActionResponseSerializer(task,context=self.get_serializer_context())
+            return Response(response_serializer.data, status=200)
         else:
-            return Response(serializer.errors, status=400)
-        return Response(self.get_serializer(task).data, status=200)
+             return Response(serializer.errors, status=400)
     
