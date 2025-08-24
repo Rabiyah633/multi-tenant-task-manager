@@ -19,16 +19,3 @@ def validate_deadline(value):
 
 
 
-
-def validate_status(self, value):
-        if not value:
-            raise ValidationError("Status is required.")
-        
-        instance = getattr(self, 'instance', None)
-        if instance:
-            current_status = instance.status
-
-            if current_status == Task.Status.DONE and value == Task.Status.TODO:
-                raise ValidationError("Cannot change status from 'Done' back to 'To Do'.")
-        
-        return value

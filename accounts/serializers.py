@@ -9,8 +9,8 @@ from .utils import generate_temporary_password , send_welcome_email
 
 class ManagerRegistrationSerializer(serializers.ModelSerializer):
     password = serializers.CharField(write_only=True, validators=[validate_password])
-    username = serializers.CharField(max_length=30,validators=validate_username)
-    email = serializers.EmailField(validators=validate_email)
+    username = serializers.CharField(max_length=30,validators=[validate_username])
+    email = serializers.EmailField(validators=[validate_email])
     
     class Meta:
         model = User

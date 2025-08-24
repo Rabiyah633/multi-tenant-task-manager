@@ -17,7 +17,4 @@ urlpatterns = [
     path('token/refresh/', TokenRefreshView.as_view(), name='token_refresh'),
     path('login/', UserLogin.as_view(), name='login'),
     path('logout/', UserLogoutView.as_view(), name='logout'),
-    
-     # Team & Employee endpoints
-    path('', include(router.urls)),
 ]

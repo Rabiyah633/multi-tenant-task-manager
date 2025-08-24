@@ -3,7 +3,7 @@ from rest_framework import serializers
 from rest_framework.exceptions import ValidationError
 from tasks.models import Task
 from core.policies import can_create_task_under_project
-from .validators import validate_title, validate_deadline, validate_status
+from .validators import validate_title, validate_deadline
 
 
 class TaskReadSerializer(serializers.ModelSerializer):
@@ -32,7 +32,7 @@ class TaskCreateSerializer(serializers.ModelSerializer):
     class Meta:
         model = Task
         fields = [
-            'title', 'description', 'project', 'deadline', 'assigned_to'
+            'id','title', 'description', 'project', 'deadline', 'assigned_to'
         ]
     
     def validate_title(self, value):
@@ -90,7 +90,16 @@ class TaskStatusUpdateSerializer(serializers.ModelSerializer):
         fields = ['status']
     
     def validate_status(self, value):
-        return validate_status(value)
+        if not value:
+            raise serializers.ValidationError("Status is required.")
+
+        instance = getattr(self, 'instance', None)
+        if instance:
+            current_status = instance.status
+            if current_status == Task.Status.DONE and value == Task.Status.TODO:
+                raise serializers.ValidationError("Cannot change status from 'Done' back to 'To Do'.")
+
+        return value
 
 
 
