@@ -5,6 +5,7 @@ from rest_framework_simplejwt.authentication import JWTAuthentication
 from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework_simplejwt.views import TokenObtainPairView
 from rest_framework.views import APIView
+from django.db import transaction
 from django.db import IntegrityError
 from accounts.serializers import ManagerRegistrationSerializer,EmployeeRegistrationSerializer, UserLoginSerializer
 from core.permissions import  IsManager , IsEmployee
@@ -16,41 +17,23 @@ class ManagerRegisterView(APIView):
     def post(self, request):
         serializer = ManagerRegistrationSerializer(data=request.data)
 
-        try:
-            if serializer.is_valid():
-                user = serializer.save()
-                return Response({
-                    'message': 'User registered successfully',
-                    'user': {
-                        'username': user.username,
-                        'email': user.email,
-                        'team': user.team.company_name if user.team else None, 
-                        'role': user.get_role_display()
-                    }
-                }, status=status.HTTP_201_CREATED)
-            else:
-                return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+        serializer.is_valid(raise_exception=True)
+        
+        user = serializer.save()
+        
+        # Return simple success response - renderer will wrap it
+        return Response({
+            'message': 'Manager registered successfully',
+            'user': {
+                'id': user.id,
+                'username': user.username,
+                'email': user.email,
+                'team': user.team.company_name if user.team else None,
+                'role': user.get_role_display()
+            }
+        }, status=status.HTTP_201_CREATED)
 
-        except IntegrityError as e:
-                if 'unique_manager_per_team' in str(e):
-                    return Response({
-                        'error': 'This team already has a manager! Only one manager allowed per team.'
-                    }, status=status.HTTP_400_BAD_REQUEST)
-                
-                elif 'email' in str(e) or 'username' in str(e):
-                    return Response({
-                        'error': 'A user with this email or username already exists.'
-                    }, status=status.HTTP_400_BAD_REQUEST)
-                else:
-                    return Response({
-                        'error': 'Something went wrong with the database.'
-                    }, status=status.HTTP_400_BAD_REQUEST)
 
-        except Exception as e:
-            print(f"Error during user registration: {e}")
-            return Response({
-                'error': 'Something went wrong during registration.'
-            }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
 
 class EmployeeRegistrationView(APIView):
@@ -59,50 +42,36 @@ class EmployeeRegistrationView(APIView):
     
     def post(self, request):        
         # Check if manager has a team
-        if not request.user.team:
+        if not hasattr(request.user, 'team') or not request.user.team:
             return Response({
                 'error': 'Manager must be assigned to a team first.'
             }, status=status.HTTP_400_BAD_REQUEST)
         
         serializer = EmployeeRegistrationSerializer(data=request.data, context={'request': request})
-        
-        try:
-            if serializer.is_valid():
-                employees = serializer.save()
+        serializer.is_valid(raise_exception=True)
 
-                # Collect employee data into a list
-                employees_data = []
-                for employee in employees:
-                    employees_data.append({
-                        'username': employee.username,
-                        'email': employee.email,
-                        'temporary_password': getattr(employee, "temporary_password", None),  # avoid crash if missing
-                        'team': employee.team.company_name if employee.team else None,
-                        'role': employee.get_role_display()
-                    })
-                
-                return Response({
-                    'message': f'{len(employees)} employees registered successfully',
-                    'employees': employees_data
-                }, status=status.HTTP_201_CREATED)
-            else:
-                return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
-                
-        except IntegrityError as e:
-            if 'email' in str(e) or 'username' in str(e):
-                return Response({
-                    'error': 'One or more employees have duplicate email or username.'
-                }, status=status.HTTP_400_BAD_REQUEST)
-            else:
-                return Response({
-                    'error': 'Something went wrong with the database.'
-                }, status=status.HTTP_400_BAD_REQUEST)
-                
-        except Exception as e:
-            print(f"Error during employee registration: {e}")
-            return Response({
-                'error': 'Something went wrong during employee registration.'
-            }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+        with transaction.atomic():
+            employees = serializer.save()
+        
+         # Prepare response data
+        employees_data = [{
+            'id': employee.id,
+            'username': employee.username,
+            'email': employee.email,
+            'temporary_password': getattr(employee, "temporary_password", None),
+            'team': employee.team.company_name if employee.team else None,
+            'role': employee.get_role_display()
+        } for employee in employees]
+        
+        # Return simple success response
+        return Response({
+            'message': f'{len(employees)} employee(s) registered successfully',
+            'employees': employees_data
+        }, status=status.HTTP_201_CREATED)
+
+
+
+
 
 class PasswordChangeView(APIView):
     
