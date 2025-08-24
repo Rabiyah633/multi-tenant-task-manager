@@ -3,10 +3,10 @@ from rest_framework.exceptions import PermissionDenied
 from rest_framework.response import Response
 from rest_framework import status
 from django_filters.rest_framework import DjangoFilterBackend
+from .models import Project
 from .serializers import ProjectSerializer
 from .filters import  ProjectFilter
 from core.permissions import IsManager
-from core.policies import (can_create_project_in_team, can_modify_project)
 
 
 
@@ -18,25 +18,25 @@ class ProjectViewSet(viewsets.ModelViewSet):
     filterset_class = ProjectFilter
 
 
+    def get_queryset(self):
+        user = self.request.user
+        if hasattr(user, 'team') and user.team:
+            return Project.objects.filter(team=user.team)
+        return Project.objects.none()
 
-    def update(self, request, *args, **kwargs):
-        project = self.get_object()
-        if not can_modify_project(request.user, project):
-            raise PermissionDenied("You can only update projects from your team or you must be admin.")
-        return super().update(request, *args, **kwargs)
+    def create(self, request, *args, **kwargs):
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        
+        project = serializer.save(team=request.user.team, created_by=request.user)
+        out = self.get_serializer(project)
+        return Response(out.data, status=status.HTTP_201_CREATED)
 
-    def partial_update(self, request, *args, **kwargs):
-        project = self.get_object()
-        if not can_modify_project(request.user, project):
-            raise PermissionDenied("You can only update projects from your team or you must be admin.")
-        return super().partial_update(request, *args, **kwargs)
 
     def destroy(self, request, *args, **kwargs):
         project = self.get_object()
-        if not can_modify_project(request.user, project):
-            raise PermissionDenied("You can only delete projects from your team or you must be admin.")
-
-        # business rule still here for now (will move later)
+        
+        # Business rule: Cannot delete project with tasks
         task_count = project.tasks.count()
         if task_count > 0:
             return Response(
@@ -45,24 +45,10 @@ class ProjectViewSet(viewsets.ModelViewSet):
             )
 
         project.delete()
-        return Response({"detail": f'Project "{project.name}" deleted successfully.'}, status=200)
-
-    def create(self, request, *args, **kwargs):
-        serializer = self.get_serializer(data=request.data)
-        serializer.is_valid(raise_exception=True)
-
-        # If manager, force to their own team; if admin/superuser, allow provided team
-        team = serializer.validated_data.get("team") or getattr(request.user, "team", None)
-        if not can_create_project_in_team(request.user, team):
-            raise PermissionDenied("You are not allowed to create a project in this team.")
-
-        project = serializer.save(team=team, created_by=request.user)
-        # Return fresh data
-        out = self.get_serializer(project)
-        return Response(out.data, status=status.HTTP_201_CREATED)
-
-
-
+        return Response(
+            {"detail": f'Project "{project.name}" deleted successfully.'}, 
+            status=status.HTTP_200_OK
+        )
 
 
 

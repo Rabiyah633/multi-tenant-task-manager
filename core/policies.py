@@ -26,30 +26,6 @@ def same_team(user: User, team) -> bool:
     return getattr(user, "team_id", None) == getattr(team, "id", None)
 
 
-# ---- project policies -------------------------------------------------------
-def can_view_project(user: User, project: Project) -> bool:
-    if is_system_admin(user) or is_app_admin(user):
-        return True
-    if is_manager(user) and same_team(user, project.team):
-        return True
-    # Employees have no project visibility in this spec
-    return False
-
-def can_modify_project(user: User, project: Project) -> bool:
-    # Update/delete
-    if is_system_admin(user) or is_app_admin(user):
-        return True
-    if is_manager(user) and same_team(user, project.team):
-        return True
-    return False
-
-def can_create_project_in_team(user: User, team) -> bool:
-    if is_system_admin(user) or is_app_admin(user):
-        return True
-    if is_manager(user) and same_team(user, team):
-        return True
-    return False
-
 
 # ---- task policies ----------------------------------------------------------
 def task_base_queryset_for(user: User) -> QuerySet:
