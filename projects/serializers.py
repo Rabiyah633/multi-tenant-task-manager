@@ -1,6 +1,5 @@
 from rest_framework.serializers import ModelSerializer
 from projects.models import Project
-from accounts.models import Role
 
 class ProjectSerializer(ModelSerializer):
     class Meta:

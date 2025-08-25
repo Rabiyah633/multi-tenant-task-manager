@@ -1,5 +1,4 @@
 from rest_framework import viewsets
-from rest_framework.exceptions import PermissionDenied
 from rest_framework.response import Response
 from rest_framework import status
 from django_filters.rest_framework import DjangoFilterBackend
@@ -47,7 +46,7 @@ class ProjectViewSet(viewsets.ModelViewSet):
         project.delete()
         return Response(
             {"detail": f'Project "{project.name}" deleted successfully.'}, 
-            status=status.HTTP_200_OK
+            status=200
         )
 
 
