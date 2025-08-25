@@ -48,7 +48,7 @@ class TeamViewSet(viewsets.ModelViewSet):
         if employee_count > 0:
             return Response({
                 'detail': f"Cannot delete team '{team.company_name}'. The team has {employee_count} employee(s). Please reassign or remove employees first."
-            }, status=status.HTTP_400_BAD_REQUEST)
+            }, status=400)
         
         team_name = team.company_name
         
@@ -61,7 +61,7 @@ class TeamViewSet(viewsets.ModelViewSet):
         
         return Response({
             'detail': f"Team '{team_name}' has been deleted successfully."
-        }, status=status.HTTP_200_OK)
+        }, status=20)
     
     def update(self, request, *args, **kwargs):
         """Manager can only update their own team"""

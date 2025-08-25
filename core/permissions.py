@@ -1,4 +1,5 @@
 from rest_framework.permissions import BasePermission
+from rest_framework_simplejwt.authentication import JWTAuthentication
 from accounts.models import User
 from core.policies import (
     is_system_admin, is_app_admin, is_manager, is_employee,
@@ -6,30 +7,40 @@ from core.policies import (
     can_assign_task, can_update_task_status
 )
 
-class IsSystemOrAppAdmin(BasePermission):
+class IsSystemOrAppAdminJWT(BasePermission):
     def has_permission(self, request, view):
-        if not (request.user and request.user.is_authenticated):
+        auth = JWTAuthentication()
+        try:
+            _, validated_token = auth.authenticate(request)
+        except Exception:
             return False
-        return is_system_admin(request.user) or is_app_admin(request.user)
+
+        # Check both system admin (superuser) and app admin roles
+        return validated_token.get("is_superuser", False) or validated_token.get("role") == "admin"
+
 
 class IsManager(BasePermission):
     def has_permission(self, request, view):
-        if not (request.user and request.user.is_authenticated):
+        auth = JWTAuthentication()
+        try:
+            _, validated_token = auth.authenticate(request)
+        except Exception:
             return False
-        return is_manager(request.user)
+
+        return validated_token.get("role") == "manager"
 
 
 class IsEmployee(BasePermission):
     def has_permission(self, request, view):
-        if not (request.user and request.user.is_authenticated):
+        auth = JWTAuthentication()
+        try:
+            _, validated_token = auth.authenticate(request)
+        except Exception:
             return False
-        return is_employee(request.user)
+
+        return validated_token.get("role") == "employee"
 
     
-
-
-
-
 
 class TaskPermission(BasePermission):
     

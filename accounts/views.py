@@ -5,10 +5,11 @@ from rest_framework_simplejwt.authentication import JWTAuthentication
 from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework_simplejwt.views import TokenObtainPairView
 from rest_framework.views import APIView
+from rest_framework.pagination import PageNumberPagination
 from django.db import transaction
-from django.db import IntegrityError
 from accounts.serializers import ManagerRegistrationSerializer,EmployeeRegistrationSerializer, UserLoginSerializer
 from core.permissions import  IsManager , IsEmployee
+from accounts.models import User
 
 
 
@@ -34,7 +35,10 @@ class ManagerRegisterView(APIView):
         }, status=status.HTTP_201_CREATED)
 
 
-
+class EmployeePagination(PageNumberPagination):
+    page_size = 10   
+    page_size_query_param = 'page_size'
+    max_page_size = 100      
 
 class EmployeeRegistrationView(APIView):
 
@@ -68,6 +72,34 @@ class EmployeeRegistrationView(APIView):
             'message': f'{len(employees)} employee(s) registered successfully',
             'employees': employees_data
         }, status=status.HTTP_201_CREATED)
+    
+
+
+    def get(self, request):
+        # Ensure manager has a team
+        if not hasattr(request.user, 'team') or not request.user.team:
+            return Response({
+                'error': 'Manager must be assigned to a team first.'
+            }, status=status.HTTP_400_BAD_REQUEST)
+
+        # Fetch employees of the manager's team
+        employees = User.objects.filter(team=request.user.team, role="employee")
+        # Apply pagination
+        paginator = EmployeePagination()
+        paginated_qs = paginator.paginate_queryset(employees, request)
+
+        employees_data = [{
+            'id': employee.id,
+            'username': employee.username,
+            'email': employee.email,
+            'team': employee.team.company_name if employee.team else None,
+            'role': employee.get_role_display()
+        } for employee in paginated_qs]
+
+        return Response({
+            'team': request.user.team.company_name,
+            'employees': employees_data
+        }, status=status.HTTP_200_OK)
 
 
 

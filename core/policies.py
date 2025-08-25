@@ -5,7 +5,7 @@ from accounts.models import Role, User
 from projects.models import Project
 from tasks.models import Task
 
-# ---- role helpers -----------------------------------------------------------
+# ----------------------- role helpers -------------------------------
 def is_system_admin(user: User) -> bool:
     # Django-level superuser (system scope)
     return bool(getattr(user, "is_superuser", False))
@@ -27,7 +27,7 @@ def same_team(user: User, team) -> bool:
 
 
 
-# ---- task policies ----------------------------------------------------------
+# ---------------------------- task policies ------------------------------
 def task_base_queryset_for(user: User) -> QuerySet:
     if is_system_admin(user) or is_app_admin(user):
         return Task.objects.all()
@@ -69,6 +69,7 @@ def can_update_task(user: User, task: Task) -> bool:
     return False
 
 
+
 def can_assign_task(user: User, task: Task, assignee: Optional[User]) -> bool:
 
     if is_system_admin(user):
@@ -78,8 +79,6 @@ def can_assign_task(user: User, task: Task, assignee: Optional[User]) -> bool:
     if assignee and not (is_employee(assignee) and same_team(assignee, user.team)):
         return False 
     return True
-
-
 
 def can_update_task_status(user: User, task: Task) -> bool:
     if is_system_admin(user) or is_app_admin(user):

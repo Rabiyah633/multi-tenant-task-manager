@@ -13,6 +13,7 @@ from .views import (
 urlpatterns = [
     path('register/manager/', ManagerRegisterView.as_view(), name='manager-register'),
     path('register/employees/', EmployeeRegistrationView.as_view(), name='employee-register'),
+    path('employees/', EmployeeRegistrationView.as_view(), name='employee-list'),
     path('change-password/', PasswordChangeView.as_view()),
     path('token/refresh/', TokenRefreshView.as_view(), name='token_refresh'),
     path('login/', UserLogin.as_view(), name='login'),
