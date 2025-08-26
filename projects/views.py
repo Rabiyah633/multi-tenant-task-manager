@@ -2,6 +2,7 @@ from rest_framework import viewsets
 from rest_framework.response import Response
 from rest_framework import status
 from django_filters.rest_framework import DjangoFilterBackend
+from rest_framework.permissions import IsAdminUser
 from .models import Project
 from .serializers import ProjectSerializer
 from .filters import  ProjectFilter
@@ -10,8 +11,10 @@ from core.permissions import IsManager
 
 
 
+from rest_framework.permissions import IsAdminUser
+
 class ProjectViewSet(viewsets.ModelViewSet):
-    permission_classes = [IsManager]
+    permission_classes = [IsAdminUser | IsManager]
     serializer_class = ProjectSerializer
     filter_backends = [DjangoFilterBackend]
     filterset_class = ProjectFilter
@@ -19,9 +22,12 @@ class ProjectViewSet(viewsets.ModelViewSet):
 
     def get_queryset(self):
         user = self.request.user
+        if user.is_superuser:
+            return Project.objects.all()
         if hasattr(user, 'team') and user.team:
             return Project.objects.filter(team=user.team)
         return Project.objects.none()
+
 
     def create(self, request, *args, **kwargs):
         serializer = self.get_serializer(data=request.data)

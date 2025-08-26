@@ -26,7 +26,6 @@ class ManagerRegisterView(APIView):
         return Response({
             'message': 'Manager registered successfully',
             'user': {
-                'id': user.id,
                 'username': user.username,
                 'email': user.email,
                 'team': user.team.company_name if user.team else None,

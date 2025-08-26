@@ -61,7 +61,7 @@ class TeamViewSet(viewsets.ModelViewSet):
         
         return Response({
             'detail': f"Team '{team_name}' has been deleted successfully."
-        }, status=20)
+        }, status=200)
     
     def update(self, request, *args, **kwargs):
         """Manager can only update their own team"""

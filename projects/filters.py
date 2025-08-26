@@ -2,8 +2,6 @@ import django_filters as filters
 from .models import Project
 
 
-
-
 class ProjectFilter(filters.FilterSet):
     # filter projects by team
     team = filters.NumberFilter(field_name='team')
