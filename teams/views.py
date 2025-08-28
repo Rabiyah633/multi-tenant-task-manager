@@ -43,13 +43,6 @@ class TeamViewSet(viewsets.ModelViewSet):
         if team != request.user.team:
             raise PermissionDenied("You can only delete your own team.")
         
-        # Business rule: Cannot delete team with employees
-        employee_count = team.users.filter(role='employee').count()
-        if employee_count > 0:
-            return Response({
-                'detail': f"Cannot delete team '{team.company_name}'. The team has {employee_count} employee(s). Please reassign or remove employees first."
-            }, status=400)
-        
         team_name = team.company_name
         
         # Clear manager's team reference before deletion
