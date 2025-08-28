@@ -1,0 +1,90 @@
+# projects/policies.py
+from typing import Optional
+from django.db.models import QuerySet
+from accounts.models import Role, User
+from projects.models import Project
+from tasks.models import Task
+
+# ----------------------- role helpers -------------------------------
+def is_system_admin(user: User) -> bool:
+    # Django-level superuser (system scope)
+    return bool(getattr(user, "is_superuser", False))
+
+def is_app_admin(user: User) -> bool:
+    # Business-level admin in your Role enum
+    return getattr(user, "role", None) == Role.ADMIN
+
+def is_manager(user: User) -> bool:
+    return getattr(user, "role", None) == Role.MANAGER
+
+def is_employee(user: User) -> bool:
+    return getattr(user, "role", None) == Role.EMPLOYEE
+
+def same_team(user: User, team) -> bool:
+    if not team:
+        return False
+    return getattr(user, "team_id", None) == getattr(team, "id", None)
+
+
+
+# ---------------------------- task policies ------------------------------
+def task_base_queryset_for(user: User) -> QuerySet:
+    if is_system_admin(user) or is_app_admin(user):
+        return Task.objects.all()
+    if is_manager(user):
+        # tasks under projects of manager's team
+        return Task.objects.filter(project__team=user.team)
+    if is_employee(user):
+        return Task.objects.filter(assigned_to=user)
+    return Task.objects.none()
+
+def can_view_task(user: User, task: Task) -> bool:
+    if is_system_admin(user) or is_app_admin(user):
+        return True
+    if is_manager(user) and same_team(user, task.project.team):
+        return True
+    if is_employee(user) and task.assigned_to_id == user.id:
+        return True
+    return False
+
+def can_create_task_under_project(user: User, project: Project) -> bool:
+    if is_system_admin(user) or is_app_admin(user):
+        return True
+    if is_manager(user) and same_team(user, project.team):
+        return True
+    return False
+
+def can_delete_task(user: User, task: Task) -> bool:
+    if is_system_admin(user) or is_app_admin(user):
+        return True
+    if is_manager(user) and same_team(user, task.project.team):
+        return True
+    return False
+
+def can_update_task(user: User, task: Task) -> bool:
+    if is_system_admin(user) or is_app_admin(user):
+        return True
+    if is_manager(user) and same_team(user, task.project.team):
+        return True
+    return False
+
+
+
+def can_assign_task(user: User, task: Task, assignee: Optional[User]) -> bool:
+
+    if is_system_admin(user):
+        return True
+    if not is_manager(user):
+        return False
+    if assignee and not (is_employee(assignee) and same_team(assignee, user.team)):
+        return False 
+    return True
+
+def can_update_task_status(user: User, task: Task) -> bool:
+    if is_system_admin(user) or is_app_admin(user):
+        return True
+    if is_manager(user) and same_team(user, task.project.team):
+        return True
+    if is_employee(user) and task.assigned_to_id == user.id:
+        return True
+    return False
